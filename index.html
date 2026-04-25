@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>فريق الإنجاز المتكامل | مهام + نقاط + مخططات</title>
+    <!-- Chart.js CDN للمخططات الشريطية والدائرية -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: system-ui, 'Segoe UI', 'Tahoma', 'Cairo', sans-serif;
+        }
+
+        body {
+            background: linear-gradient(145deg, #f0f4fa 0%, #d9e2ef 100%);
+            min-height: 100vh;
+            padding: 1.5rem 1.5rem;
+        }
+
+        .app-container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        /* شريط الأزرار العلوي */
+        .action-bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1rem;
+            justify-content: center;
+            margin-bottom: 1.8rem;
+            background: rgba(255,255,255,0.5);
+            backdrop-filter: blur(8px);
+            border-radius: 3rem;
+            padding: 0.8rem 1.5rem;
+            box-shadow: 0 5px 12px rgba(0,0,0,0.05);
+        }
+        .action-btn {
+            background: white;
+            border: none;
+            padding: 0.6rem 1.4rem;
+            border-radius: 2rem;
+            font-weight: 600;
+            color: #1e2f41;
+            cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.9rem;
+        }
+        .action-btn:hover {
+            background: #f7b05e;
+            color: #1e2f41;
+            transform: translateY(-2px);
+        }
+        .btn-highlight {
+            background: #2c3e66;
+            color: white;
+        }
+        .btn-highlight:hover {
+            background: #f7b05e;
+            color: #2c3e66;
+        }
+
+        /* الأقسام الرئيسية */
+        .dashboard {
+            display: grid;
+            grid-template-columns: 1fr 1.6fr;
+            gap: 1.8rem;
+            margin-bottom: 2rem;
+        }
+
+        .card {
+            background: rgba(255,255,255,0.9);
+            backdrop-filter: blur(2px);
+            border-radius: 2rem;
+            box-shadow: 0 20px 35px -12px rgba(0,0,0,0.15);
+            padding: 1.5rem;
+            transition: all 0.2s;
+            border: 1px solid rgba(255,255,255,0.6);
+        }
+
+        .card h2 {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #1e2f41;
+            border-right: 5px solid #f7b05e;
+            padding-right: 0.8rem;
+            margin-bottom: 1.25rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        /* قوائم الأعضاء والمهام (مثل السابق) */
+        .members-list, .tasks-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0.7rem;
+            max-height: 320px;
+            overflow-y: auto;
+        }
+        .member-item {
+            background: white;
+            border-radius: 1.2rem;
+            padding: 0.6rem 1rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+        }
+        .member-points {
+            background: #fef5e8;
+            padding: 0.25rem 0.7rem;
+            border-radius: 2rem;
+            font-weight: bold;
+            color: #c97e00;
+        }
+        .add-member, .add-task {
+            display: flex;
+            gap: 0.5rem;
+            margin-top: 1rem;
+            flex-wrap: wrap;
+        }
+        input, button {
+            border-radius: 2rem;
+            border: 1px solid #cddfe7;
+            padding: 0.6rem 1rem;
+        }
+        button {
+            background: #2c3e66;
+            color: white;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .btn-primary {
+            background: #f7b05e;
+            color: #2d2b26;
+        }
+        .task-card {
+            background: white;
+            border-radius: 1.5rem;
+            padding: 1rem;
+            border-right: 6px solid #f7b05e;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 0.8rem;
+        }
+        .complete-btn {
+            background: #2ecc71;
+        }
+        .delete-task {
+            background: #e74c3c;
+        }
+        .badge-completed {
+            background: #c8e6df;
+            padding: 0.4rem 0.9rem;
+            border-radius: 2rem;
+            font-size: 0.75rem;
+            font-weight: bold;
+        }
+        /* صفحة المهام المكتملة والمخططات */
+        .page-stats {
+            background: rgba(255,255,255,0.95);
+            border-radius: 2rem;
+            padding: 1.8rem;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 15px 30px rgba(0,0,0,0.1);
+        }
+        .stats-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            margin-bottom: 1.5rem;
+        }
+        .completed-tasks-list {
+            background: #faf9ff;
+            border-radius: 1.5rem;
+            padding: 1rem;
+            max-height: 280px;
+            overflow-y: auto;
+            margin-bottom: 2rem;
+        }
+        .completed-item {
+            border-bottom: 1px solid #e2e8f0;
+            padding: 0.7rem;
+            display: flex;
+            justify-content: space-between;
+        }
+        .charts-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 2rem;
+            justify-content: center;
+            margin-top: 1rem;
+        }
+        .chart-card {
+            flex: 1;
+            min-width: 280px;
+            background: white;
+            border-radius: 1.5rem;
+            padding: 1rem;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.05);
+            text-align: center;
+        }
+        canvas {
+            max-height: 320px;
+            width: 100%;
+            margin: 0 auto;
+        }
+        .back-home-btn {
+            background: #6c5b7b;
+            margin-top: 0.5rem;
+        }
+        .hidden {
+            display: none;
+        }
+        /* المودال (الشرح) */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.6);
+            backdrop-filter: blur(4px);
+            z-index: 2000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            visibility: hidden;
+            opacity: 0;
+            transition: 0.2s;
+        }
+        .modal-overlay.active {
+            visibility: visible;
+            opacity: 1;
+        }
+        .modal-content {
+            background: white;
+            border-radius: 2rem;
+            max-width: 500px;
+            width: 90%;
+            padding: 1.8rem;
+            text-align: center;
+            box-shadow: 0 25px 40px black;
+        }
+        .modal-content h3 {
+            font-size: 1.7rem;
+            margin-bottom: 1rem;
+        }
+        .modal-content p {
+            margin: 0.8rem 0;
+            line-height: 1.5;
+        }
+        .close-modal {
+            background: #f7b05e;
+            margin-top: 1rem;
+            padding: 0.5rem 1.5rem;
+        }
+        @media (max-width: 800px) {
+            .dashboard { grid-template-columns: 1fr; }
+            .action-bar { flex-direction: column; align-items: stretch; }
+            .charts-row { flex-direction: column; }
+        }
+        .popup-member-list {
+            position: absolute;
+            background: white;
+            border-radius: 1.2rem;
+            box-shadow: 0 12px 28px rgba(0,0,0,0.2);
+            z-index: 1000;
+            min-width: 180px;
+            overflow: hidden;
+            border: 1px solid #ffd49f;
+        }
+        .popup-member-list .member-option {
+            padding: 0.7rem 1rem;
+            cursor: pointer;
+            transition: 0.1s;
+        }
+        .popup-member-list .member-option:hover {
+            background: #fef1e0;
+        }
+        .leaderboard-section {
+            margin-top: 1.5rem;
+        }
+        .rank-item {
+            background: #ffffffcc;
+            border-radius: 1.2rem;
+            padding: 0.6rem 1rem;
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 0.5rem;
+        }
+        .all-complete-banner {
+            background: #2ecc71;
+            padding: 0.6rem;
+            border-radius: 2rem;
+            text-align: center;
+            color: white;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <!-- أزرار التحكم العلوية -->
+    <div class="action-bar">
+        <button class="action-btn" id="explainBtn">📖 شرح الموقع</button>
+        <button class="action-btn btn-highlight" id="showCompletedStatsBtn">✅ المهام المكتملة + المخططات (شريطي + دائري)</button>
+        <button class="action-btn" id="goHomeBtn">🏠 الصفحة الرئيسية</button>
+    </div>
+
+    <!-- القسم الرئيسي (الصفحة الأساسية) -->
+    <div id="mainView">
+        <div class="dashboard">
+            <!-- أعضاء الفريق -->
+            <div class="card">
+                <h2>👥 أعضاء الفريق</h2>
+                <div id="membersListContainer" class="members-list"></div>
+                <div class="add-member">
+                    <input type="text" id="newMemberName" placeholder="اسم العضو... مثال: سارة">
+                    <button id="addMemberBtn">➕ إضافة عضو</button>
+                </div>
+            </div>
+            <!-- المهام -->
+            <div class="card">
+                <h2>📋 لوحة المهام & النقاط</h2>
+                <div class="add-task">
+                    <input type="text" id="taskTitleInput" placeholder="وصف المهمة">
+                    <input type="number" id="taskPointsInput" placeholder="⭐ النقاط" value="5" min="1" step="1">
+                    <button id="addTaskBtn" class="btn-primary">➕ إضافة مهمة</button>
+                </div>
+                <div id="tasksListContainer" class="tasks-list"></div>
+            </div>
+        </div>
+        <div class="card leaderboard-section">
+            <h2>🏆 ترتيب الأبطال 🏆</h2>
+            <div id="leaderboardContainer"></div>
+            <div id="allTasksCompleteMsg"></div>
+        </div>
+    </div>
+
+    <!-- صفحة المهام المكتملة + المخططات (شريطي ودائري) -->
+    <div id="statsView" class="hidden">
+        <div class="page-stats">
+            <div class="stats-header">
+                <h2>📊 إحصائيات الفريق & المخططات التفاعلية</h2>
+                <button id="backFromStatsBtn" class="action-btn back-home-btn">↩️ العودة للصفحة الرئيسية</button>
+            </div>
+            <div id="completedTasksList" class="completed-tasks-list">
+                <!-- سيتم عرض قائمة المهام المكتملة ديناميكياً -->
+            </div>
+            <div class="charts-row">
+                <div class="chart-card">
+                    <h3 style="margin-bottom: 10px;">📊 المخطط الشريطي (عدد المهام المكتملة)</h3>
+                    <canvas id="membersBarChart" width="400" height="250" style="max-width:100%; height:auto;"></canvas>
+                </div>
+                <div class="chart-card">
+                    <h3 style="margin-bottom: 10px;">🥧 المخطط الدائري (توزيع النقاط)</h3>
+                    <canvas id="pointsPieChart" width="400" height="250" style="max-width:100%; height:auto;"></canvas>
+                    <p style="font-size:0.8rem; margin-top:0.5rem;">⭐ نسبة النقاط الإجمالية لكل عضو</p>
+                </div>
+            </div>
+            <div style="text-align: center; margin-top: 20px;">
+                <button id="refreshStatsBtn" class="action-btn">🔄 تحديث الإحصائيات</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- مودال الشرح -->
+    <div id="explainModal" class="modal-overlay">
+        <div class="modal-content">
+            <h3>📘 دليل استخدام الفريق التفاعلي</h3>
+            <p>✨ <strong>إضافة أعضاء:</strong> أدخل الاسم ثم اضغط "إضافة عضو".</p>
+            <p>⭐ <strong>إنشاء مهام:</strong> اكتب وصف المهمة وحدد النقاط، ثم أضفها.</p>
+            <p>✅ <strong>إكمال المهمة:</strong> اضغط "🏆 تم المهمة" → ستظهر قائمة صغيرة تختار منها العضو المُنجز → تُضاف النقاط فوراً.</p>
+            <p>📈 <strong>المهام المكتملة والمخططات:</strong> اضغط الزر العلوي "المهام المكتملة + المخططات" لعرض المهام المنتهية ومخطط شريطي (عدد المهام المكتملة) ومخطط دائري (توزيع النقاط).</p>
+            <p>🏠 <strong>العودة للرئيسية:</strong> استخدم زر "الصفحة الرئيسية" أو زر العودة داخل صفحة الإحصائيات.</p>
+            <p>💾 جميع البيانات تُحفظ تلقائياً في المتصفح.</p>
+            <button class="close-modal">فهمت 🚀</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // ------------------- البيانات الأساسية -------------------
+    let members = [];      // { id, name, points }
+    let tasks = [];        // { id, title, pointsValue, completed, assignedToMemberId }
+    let nextMemberId = 1;
+    let nextTaskId = 1;
+
+    let currentView = 'main'; // 'main' or 'stats'
+    let barChartInstance = null;
+    let pieChartInstance = null;
+
+    // LocalStorage
+    const STORAGE_MEMBERS = 'teamTask_members';
+    const STORAGE_TASKS = 'teamTask_tasks';
+
+    function loadFromStorage() {
+        const storedMembers = localStorage.getItem(STORAGE_MEMBERS);
+        const storedTasks = localStorage.getItem(STORAGE_TASKS);
+        if (storedMembers) {
+            members = JSON.parse(storedMembers);
+            if (members.length) nextMemberId = Math.max(...members.map(m => m.id)) + 1;
+            else nextMemberId = 1;
+        } else members = [];
+        if (storedTasks) {
+            tasks = JSON.parse(storedTasks);
+            if (tasks.length) nextTaskId = Math.max(...tasks.map(t => t.id)) + 1;
+            else nextTaskId = 1;
+        } else tasks = [];
+    }
+    function saveToStorage() {
+        localStorage.setItem(STORAGE_MEMBERS, JSON.stringify(members));
+        localStorage.setItem(STORAGE_TASKS, JSON.stringify(tasks));
+    }
+
+    // دوال إدارة الأعضاء والمهام
+    function addMember(name) {
+        if (!name.trim()) return false;
+        if (members.some(m => m.name === name.trim())) { alert("⚠️ الاسم موجود مسبقاً"); return false; }
+        members.push({ id: nextMemberId++, name: name.trim(), points: 0 });
+        saveToStorage();
+        renderAllBasedOnView();
+        return true;
+    }
+    function deleteMember(memberId) {
+        const member = members.find(m => m.id === memberId);
+        if (!member) return;
+        const affectedTasks = tasks.filter(t => t.completed && t.assignedToMemberId === memberId);
+        for (let task of affectedTasks) {
+            member.points -= task.pointsValue;
+            task.completed = false;
+            task.assignedToMemberId = null;
+        }
+        if (member.points < 0) member.points = 0;
+        members = members.filter(m => m.id !== memberId);
+        saveToStorage();
+        renderAllBasedOnView();
+    }
+    function addTask(title, pointsValue) {
+        if (!title.trim()) { alert("أدخل وصف المهمة"); return false; }
+        let pts = parseInt(pointsValue);
+        if (isNaN(pts) || pts <= 0) pts = 3;
+        tasks.push({ id: nextTaskId++, title: title.trim(), pointsValue: pts, completed: false, assignedToMemberId: null });
+        saveToStorage();
+        renderAllBasedOnView();
+        return true;
+    }
+    function deleteTask(taskId) {
+        const idx = tasks.findIndex(t => t.id === taskId);
+        if (idx === -1) return;
+        const task = tasks[idx];
+        if (task.completed && task.assignedToMemberId) {
+            const member = members.find(m => m.id === task.assignedToMemberId);
+            if (member) member.points = Math.max(0, member.points - task.pointsValue);
+        }
+        tasks.splice(idx, 1);
+        saveToStorage();
+        renderAllBasedOnView();
+    }
+    function completeTaskWithMember(taskId, memberId) {
+        const task = tasks.find(t => t.id === taskId);
+        if (!task || task.completed) { alert("المهمة مكتملة بالفعل"); return false; }
+        const member = members.find(m => m.id === memberId);
+        if (!member) { alert("العضو غير موجود"); return false; }
+        member.points += task.pointsValue;
+        task.completed = true;
+        task.assignedToMemberId = memberId;
+        saveToStorage();
+        renderAllBasedOnView();
+        return true;
+    }
+
+    // ---------- دوال العرض الرئيسية ----------
+    function renderMembers() {
+        const container = document.getElementById('membersListContainer');
+        if (!container) return;
+        if (members.length === 0) { container.innerHTML = '<div class="member-item">➕ أضف أول عضو</div>'; return; }
+        let html = '';
+        members.forEach(m => {
+            html += `
+                <div class="member-item">
+                    <div><strong>${escapeHtml(m.name)}</strong> <span class="member-points">⭐ ${m.points}</span></div>
+                    <button class="btn-icon delete-member" data-id="${m.id}">✖ حذف</button>
+                </div>`;
+        });
+        container.innerHTML = html;
+        document.querySelectorAll('.delete-member').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                const id = parseInt(btn.dataset.id);
+                if (confirm("حذف العضو سيُلغي إنجازاته ويعيد تعيين مهامه. متأكد؟")) deleteMember(id);
+            });
+        });
+    }
+
+    function renderTasks() {
+        const container = document.getElementById('tasksListContainer');
+        if (!container) return;
+        if (!tasks.length) { container.innerHTML = '<div style="padding:1rem; text-align:center;">📌 لا توجد مهام، أضف مهمة جديدة</div>'; return; }
+        let html = '';
+        tasks.forEach(task => {
+            const completed = task.completed;
+            const memberName = task.assignedToMemberId ? (members.find(m => m.id === task.assignedToMemberId)?.name || '—') : '—';
+            html += `
+                <div class="task-card">
+                    <div style="flex:2">
+                        <div><strong>📌 ${escapeHtml(task.title)}</strong> (⭐ ${task.pointsValue} نقطة)</div>
+                        <div style="font-size:0.75rem;">${completed ? `✅ مكتملة بواسطة: ${memberName}` : '⏳ غير مكتملة'}</div>
+                    </div>
+                    <div style="display:flex; gap:8px;">
+                        ${!completed ? `<button class="complete-btn" data-id="${task.id}">🏆 تم المهمة</button>` : `<span class="badge-completed">✔ أنجزت</span>`}
+                        <button class="delete-task" data-id="${task.id}">🗑️</button>
+                    </div>
+                </div>`;
+        });
+        container.innerHTML = html;
+        document.querySelectorAll('.complete-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                const taskId = parseInt(btn.dataset.id);
+                showMemberSelectPopup(taskId, btn);
+            });
+        });
+        document.querySelectorAll('.delete-task').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const taskId = parseInt(btn.dataset.id);
+                if (confirm("حذف المهمة سيؤثر على النقاط إذا كانت مكتملة. متابعة؟")) deleteTask(taskId);
+            });
+        });
+    }
+
+    let activePopup = null;
+    function showMemberSelectPopup(taskId, btnElement) {
+        if (activePopup) activePopup.remove();
+        if (members.length === 0) { alert("لا يوجد أعضاء في الفريق، أضف عضواً أولاً."); return; }
+        const task = tasks.find(t => t.id === taskId);
+        if (!task || task.completed) return;
+        const popup = document.createElement('div');
+        popup.className = 'popup-member-list';
+        const rect = btnElement.getBoundingClientRect();
+        popup.style.position = 'absolute';
+        popup.style.top = `${window.scrollY + rect.bottom + 5}px`;
+        popup.style.left = `${window.scrollX + rect.left}px`;
+        popup.style.zIndex = '9999';
+        const header = document.createElement('div');
+        header.textContent = `✨ أكمل المهمة: ${task.title} ✨`;
+        header.style.padding = '0.7rem'; header.style.background = '#fcf3e0'; header.style.fontWeight = 'bold';
+        popup.appendChild(header);
+        members.forEach(member => {
+            const opt = document.createElement('div');
+            opt.className = 'member-option';
+            opt.innerHTML = `👤 ${member.name} <span style="color:#f39c12;">⭐${member.points}</span>`;
+            opt.addEventListener('click', () => {
+                completeTaskWithMember(taskId, member.id);
+                popup.remove(); activePopup = null;
+            });
+            popup.appendChild(opt);
+        });
+        const cancel = document.createElement('div'); cancel.className = 'member-option'; cancel.textContent = '❌ إلغاء';
+        cancel.addEventListener('click', () => { popup.remove(); activePopup = null; });
+        popup.appendChild(cancel);
+        document.body.appendChild(popup);
+        activePopup = popup;
+        const closeOutside = (e) => { if (!popup.contains(e.target)) { popup.remove(); activePopup = null; document.removeEventListener('click', closeOutside); } };
+        setTimeout(() => document.addEventListener('click', closeOutside), 10);
+    }
+
+    function renderLeaderboard() {
+        const container = document.getElementById('leaderboardContainer');
+        if (!container) return;
+        if (!members.length) { container.innerHTML = '<div>➕ أضف أعضاء لظهور الترتيب</div>'; return; }
+        const sorted = [...members].sort((a,b) => b.points - a.points);
+        let html = '<div class="ranking-list">';
+        sorted.forEach((m, idx) => {
+            let medal = idx===0?'🥇':(idx===1?'🥈':(idx===2?'🥉':`${idx+1}️⃣`));
+            html += `<div class="rank-item"><div>${medal} ${escapeHtml(m.name)}</div><div>⭐ ${m.points}</div></div>`;
+        });
+        html += '</div>';
+        container.innerHTML = html;
+        const allCompleted = tasks.length > 0 && tasks.every(t => t.completed);
+        const msgDiv = document.getElementById('allTasksCompleteMsg');
+        if (allCompleted && tasks.length) msgDiv.innerHTML = '<div class="all-complete-banner">🎉 كامل المهام أنجزت! الترتيب النهائي أعلاه 🎉</div>';
+        else msgDiv.innerHTML = '';
+    }
+
+    // ---------- صفحة الإحصائيات بالمخططات (شريطي + دائري) ----------
+    function renderCompletedTasksAndCharts() {
+        const completedContainer = document.getElementById('completedTasksList');
+        if (!completedContainer) return;
+        const completedTasks = tasks.filter(t => t.completed === true);
+        if (completedTasks.length === 0) {
+            completedContainer.innerHTML = '<div style="text-align:center; color:#888;">✨ لا توجد مهام مكتملة بعد. قم بإنجاز بعض المهام من الصفحة الرئيسية ✨</div>';
+        } else {
+            let html = '<h3 style="margin-bottom:12px;">✅ المهام المُنجزة</h3>';
+            completedTasks.forEach(task => {
+                const member = members.find(m => m.id === task.assignedToMemberId);
+                const memberName = member ? member.name : 'عضو محذوف';
+                html += `<div class="completed-item"><span>📌 ${escapeHtml(task.title)} (⭐${task.pointsValue})</span><span>👤 ${memberName}</span></div>`;
+            });
+            completedContainer.innerHTML = html;
+        }
+
+        // تحديث المخطط الشريطي (عدد المهام المكتملة لكل عضو)
+        const ctxBar = document.getElementById('membersBarChart').getContext('2d');
+        if (barChartInstance) barChartInstance.destroy();
+        const memberCompletionCount = {};
+        members.forEach(m => { memberCompletionCount[m.id] = 0; });
+        tasks.filter(t => t.completed && t.assignedToMemberId).forEach(task => {
+            if (memberCompletionCount[task.assignedToMemberId] !== undefined)
+                memberCompletionCount[task.assignedToMemberId]++;
+        });
+        const labels = members.map(m => m.name);
+        const barData = members.map(m => memberCompletionCount[m.id]);
+
+        barChartInstance = new Chart(ctxBar, {
+            type: 'bar',
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: 'عدد المهام المكتملة',
+                    data: barData,
+                    backgroundColor: '#f7b05e',
+                    borderRadius: 12,
+                    borderSkipped: false,
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: true,
+                plugins: { legend: { position: 'top' }, tooltip: { callbacks: { label: (ctx) => `${ctx.raw} مهمة` } } },
+                scales: { y: { beginAtZero: true, stepSize: 1, title: { display: true, text: 'عدد المهام' } } }
+            }
+        });
+
+        // المخطط الدائري (توزيع النقاط الإجمالية لكل عضو)
+        const ctxPie = document.getElementById('pointsPieChart').getContext('2d');
+        if (pieChartInstance) pieChartInstance.destroy();
+        const pointsData = members.map(m => m.points);
+        const hasPoints = pointsData.some(p => p > 0);
+        const pieLabels = members.map(m => m.name);
+        if (!hasPoints && members.length > 0) {
+            // لإظهار مخطط دائري بمعلومات افتراضية (جميع النقاط صفر) أو رسالة
+            pieChartInstance = new Chart(ctxPie, {
+                type: 'pie',
+                data: { labels: pieLabels, datasets: [{ data: pointsData, backgroundColor: ['#f7b05e', '#6c5b7b', '#2c3e66', '#e67e22', '#1abc9c'], borderWidth: 0 }] },
+                options: { responsive: true, plugins: { tooltip: { callbacks: { label: (ctx) => `${ctx.label}: ${ctx.raw} نقطة` } }, legend: { position: 'bottom' } } }
+            });
+        } else {
+            pieChartInstance = new Chart(ctxPie, {
+                type: 'pie',
+                data: { labels: pieLabels, datasets: [{ data: pointsData, backgroundColor: ['#f7b05e', '#6c5b7b', '#2c3e66', '#e67e22', '#1abc9c', '#e84393', '#00cec9'], borderWidth: 0 }] },
+                options: { responsive: true, plugins: { tooltip: { callbacks: { label: (ctx) => `${ctx.label}: ${ctx.raw} نقطة (${((ctx.raw / (ctx.dataset.data.reduce((a,b)=>a+b,0)))*100).toFixed(1)}%)` } }, legend: { position: 'bottom' } } }
+            });
+        }
+    }
+
+    // تبديل العرض
+    function switchView(view) {
+        currentView = view;
+        const mainDiv = document.getElementById('mainView');
+        const statsDiv = document.getElementById('statsView');
+        if (view === 'main') {
+            mainDiv.classList.remove('hidden');
+            statsDiv.classList.add('hidden');
+            renderMembers(); renderTasks(); renderLeaderboard();
+        } else {
+            mainDiv.classList.add('hidden');
+            statsDiv.classList.remove('hidden');
+            renderCompletedTasksAndCharts();
+        }
+    }
+
+    function renderAllBasedOnView() {
+        if (currentView === 'main') {
+            renderMembers();
+            renderTasks();
+            renderLeaderboard();
+        } else if (currentView === 'stats') {
+            renderCompletedTasksAndCharts();
+        }
+    }
+
+    // ----- أحداث الواجهة -----
+    function initEventListeners() {
+        document.getElementById('addMemberBtn').addEventListener('click', () => {
+            const name = document.getElementById('newMemberName').value;
+            if (addMember(name)) document.getElementById('newMemberName').value = '';
+        });
+        document.getElementById('addTaskBtn').addEventListener('click', () => {
+            const title = document.getElementById('taskTitleInput').value;
+            const pts = document.getElementById('taskPointsInput').value;
+            if (addTask(title, pts)) {
+                document.getElementById('taskTitleInput').value = '';
+                document.getElementById('taskPointsInput').value = '5';
+            }
+        });
+        document.getElementById('showCompletedStatsBtn').addEventListener('click', () => switchView('stats'));
+        document.getElementById('goHomeBtn').addEventListener('click', () => switchView('main'));
+        document.getElementById('backFromStatsBtn').addEventListener('click', () => switchView('main'));
+        document.getElementById('refreshStatsBtn').addEventListener('click', () => { if (currentView === 'stats') renderCompletedTasksAndCharts(); });
+        // مودال الشرح
+        const modal = document.getElementById('explainModal');
+        const explainBtn = document.getElementById('explainBtn');
+        explainBtn.addEventListener('click', () => modal.classList.add('active'));
+        document.querySelector('.close-modal').addEventListener('click', () => modal.classList.remove('active'));
+        modal.addEventListener('click', (e) => { if (e.target === modal) modal.classList.remove('active'); });
+        // اختصارات الإدخال
+        document.getElementById('newMemberName').addEventListener('keypress', e => { if(e.key === 'Enter') document.getElementById('addMemberBtn').click(); });
+        document.getElementById('taskTitleInput').addEventListener('keypress', e => { if(e.key === 'Enter') document.getElementById('addTaskBtn').click(); });
+    }
+
+    function escapeHtml(str) { return String(str).replace(/[&<>]/g, function(m){ if(m==='&') return '&amp;'; if(m==='<') return '&lt;'; if(m==='>') return '&gt;'; return m;}); }
+
+    loadFromStorage();
+    initEventListeners();
+    switchView('main');
+</script>
+</body>
+</html>
